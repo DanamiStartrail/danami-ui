@@ -33,7 +33,32 @@ enum class AccentOption(
     }
 }
 
+enum class FadeSpeed(
+    val key: String,
+    val label: String,
+    val durationMillis: Int
+) {
+    FAST("fast", "Cepat (100ms)", 100),
+    NORMAL("normal", "Normal (150ms)", 150),
+    RELAXED("relaxed", "Santai (220ms)", 220);
+
+    companion object {
+        fun fromKey(key: String?): FadeSpeed {
+            return entries.firstOrNull { it.key == key } ?: NORMAL
+        }
+    }
+}
+
 data class ThemePrefs(
     val accent: AccentOption = AccentOption.ICE_BLUE,
     val spaciousList: Boolean = false
+)
+
+data class UiPrefs(
+    val theme: ThemePrefs = ThemePrefs(),
+    val fadeEnabled: Boolean = true,
+    val fadeSpeed: FadeSpeed = FadeSpeed.NORMAL,
+    val useCustomWallpaper: Boolean = false,
+    val wallpaperUri: String? = null,
+    val scrimAlpha: Float = 0.55f
 )

@@ -21,7 +21,7 @@ import com.danami.ui.ui.theme.TextPrimary
 @Composable
 fun CommandMenuDialog(
     accentColor: Color,
-    onOpenThemeSettings: () -> Unit,
+    onOpenUiSettings: () -> Unit,
     onOpenCategoryManager: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSystemSettings: () -> Unit,
@@ -42,7 +42,7 @@ fun CommandMenuDialog(
         text = {
             Column {
                 Text(
-                    text = "Pengaturan Tema",
+                    text = "Pengaturan UI",
                     color = accentColor,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
@@ -51,7 +51,7 @@ fun CommandMenuDialog(
                         .padding(vertical = 10.dp)
                         .clickable {
                             onDismiss()
-                            onOpenThemeSettings()
+                            onOpenUiSettings()
                         }
                 )
                 Text(
