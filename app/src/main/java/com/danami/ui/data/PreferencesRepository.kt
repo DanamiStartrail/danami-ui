@@ -1,10 +1,14 @@
 package com.danami.ui.data
 
 import android.content.Context
+import com.danami.ui.model.AccentOption
 import com.danami.ui.model.CUSTOMIZABLE_CATEGORIES
+import com.danami.ui.model.ThemePrefs
 
 private const val PREFS_NAME = "danami_category_prefs"
 private const val KEY_CUSTOM_MAP = "custom_category_map"
+private const val KEY_THEME_ACCENT = "theme_accent"
+private const val KEY_THEME_SPACIOUS = "theme_spacious"
 
 object PreferencesRepository {
     fun loadCustomAssignments(context: Context): Map<String, String> {
@@ -29,6 +33,21 @@ object PreferencesRepository {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_CUSTOM_MAP, serialized)
+            .apply()
+    }
+
+    fun loadThemePrefs(context: Context): ThemePrefs {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val accent = AccentOption.fromKey(prefs.getString(KEY_THEME_ACCENT, null))
+        val spacious = prefs.getBoolean(KEY_THEME_SPACIOUS, false)
+        return ThemePrefs(accent = accent, spaciousList = spacious)
+    }
+
+    fun saveThemePrefs(context: Context, themePrefs: ThemePrefs) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_THEME_ACCENT, themePrefs.accent.key)
+            .putBoolean(KEY_THEME_SPACIOUS, themePrefs.spaciousList)
             .apply()
     }
 }

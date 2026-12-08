@@ -2,6 +2,7 @@ package com.danami.ui.data
 
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import com.danami.ui.model.AppItem
 import java.util.Locale
 
@@ -27,6 +28,13 @@ object AppRepository {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launchIntent)
+    }
+
+    fun openSystemSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
     }
 
     fun defaultCategoryForApp(app: AppItem): String? {

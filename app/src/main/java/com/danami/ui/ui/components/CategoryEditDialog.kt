@@ -9,12 +9,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danami.ui.model.AppItem
 import com.danami.ui.model.CUSTOMIZABLE_CATEGORIES
-import com.danami.ui.ui.theme.AccentBlue
 import com.danami.ui.ui.theme.DestructiveRed
 import com.danami.ui.ui.theme.SurfaceDialogDark
 import com.danami.ui.ui.theme.TextAppItem
@@ -26,6 +26,7 @@ import com.danami.ui.ui.theme.TextPrimary
 fun CategoryEditDialog(
     targetApp: AppItem,
     currentAssignedCategory: String?,
+    accentColor: Color,
     onSelectCategory: (String) -> Unit,
     onResetCategory: () -> Unit,
     onDismiss: () -> Unit
@@ -54,7 +55,7 @@ fun CategoryEditDialog(
                     val isSelected = currentAssignedCategory == cat
                     Text(
                         text = if (isSelected) "• $cat (aktif)" else cat,
-                        color = if (isSelected) AccentBlue else TextCategory,
+                        color = if (isSelected) accentColor else TextCategory,
                         fontSize = 16.sp,
                         modifier = Modifier
                             .fillMaxWidth()

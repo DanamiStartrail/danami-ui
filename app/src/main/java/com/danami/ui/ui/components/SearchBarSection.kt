@@ -15,12 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.danami.ui.ui.theme.AccentBlue
 import com.danami.ui.ui.theme.DividerIdle
 import com.danami.ui.ui.theme.TextPrimary
 import com.danami.ui.ui.theme.TextSubtle
@@ -28,7 +30,9 @@ import com.danami.ui.ui.theme.TextSubtle
 @Composable
 fun SearchBarSection(
     query: String,
-    isSearching: Boolean,
+    isActive: Boolean,
+    accentColor: Color,
+    focusRequester: FocusRequester,
     onQueryChange: (String) -> Unit,
     onClearQuery: () -> Unit,
     onSearchAction: () -> Unit
@@ -61,19 +65,21 @@ fun SearchBarSection(
                         color = TextPrimary,
                         fontSize = 15.sp
                     ),
-                    cursorBrush = SolidColor(AccentBlue),
+                    cursorBrush = SolidColor(accentColor),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(
                         onSearch = { onSearchAction() }
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
                 )
             }
 
             if (query.isNotEmpty()) {
                 Text(
                     text = "Hapus",
-                    color = AccentBlue,
+                    color = accentColor,
                     fontSize = 13.sp,
                     modifier = Modifier
                         .padding(start = 12.dp)
@@ -83,7 +89,7 @@ fun SearchBarSection(
         }
         HorizontalDivider(
             thickness = 1.dp,
-            color = if (isSearching) AccentBlue else DividerIdle
+            color = if (isActive) accentColor else DividerIdle
         )
     }
 }
