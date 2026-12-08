@@ -1,4 +1,3 @@
-{
 pluginManagement {
     repositories {
         google()
@@ -15,4 +14,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "danami-ui"
 include(":app")
-}
