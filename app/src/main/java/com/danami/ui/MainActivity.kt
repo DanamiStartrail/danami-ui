@@ -14,15 +14,23 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -149,11 +157,15 @@ private fun defaultCategoryForApp(app: AppItem): String? {
 @Composable
 fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val allApps = remember { loadInstalledApps(context) }
 
+    var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     var customAssignments by remember { mutableStateOf(loadCustomAssignments(context)) }
     var appBeingEdited by remember { mutableStateOf<AppItem?>(null) }
+
+    val isSearching = searchQuery.isNotBlank()
 
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
@@ -166,13 +178,19 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         }
     }
 
-    // Kembali dari daftar kategori ke layar utama saat gestur back dilakukan
-    BackHandler(enabled = selectedCategory != null) {
+    // Prioritas 1: Jika sedang mengetik pencarian, bersihkan query terlebih dahulu
+    BackHandler(enabled = isSearching) {
+        searchQuery = ""
+        keyboardController?.hide()
+    }
+
+    // Prioritas 2: Jika tidak mencari dan sedang di dalam kategori, kembali ke layar utama
+    BackHandler(enabled = !isSearching && selectedCategory != null) {
         selectedCategory = null
     }
 
-    // Serap gestur back saat sudah di layar Home utama agar tidak memicu animasi berulang
-    BackHandler(enabled = selectedCategory == null && isHomeLauncher) {
+    // Prioritas 3: Serap gestur back di Home utama jika berjalan sebagai Home launcher
+    BackHandler(enabled = !isSearching && selectedCategory == null && isHomeLauncher) {
         // Sengaja dikosongkan agar tidak memicu animasi berulang di Home
     }
 
@@ -183,15 +201,23 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(now)
     }
 
-    val filteredApps = remember(selectedCategory, allApps, customAssignments) {
-        when (selectedCategory) {
-            null -> emptyList()
-            "Semua Aplikasi" -> allApps
-            else -> {
-                val targetCategory = selectedCategory
-                allApps.filter { app ->
-                    val effectiveCategory = customAssignments[app.packageName] ?: defaultCategoryForApp(app)
-                    effectiveCategory == targetCategory
+    val filteredApps = remember(searchQuery, selectedCategory, allApps, customAssignments) {
+        val trimmed = searchQuery.trim().lowercase(Locale.getDefault())
+        if (trimmed.isNotEmpty()) {
+            allApps.filter { app ->
+                app.label.lowercase(Locale.getDefault()).contains(trimmed) ||
+                        app.packageName.lowercase(Locale.getDefault()).contains(trimmed)
+            }
+        } else {
+            when (selectedCategory) {
+                null -> emptyList()
+                "Semua Aplikasi" -> allApps
+                else -> {
+                    val targetCategory = selectedCategory
+                    allApps.filter { app ->
+                        val effectiveCategory = customAssignments[app.packageName] ?: defaultCategoryForApp(app)
+                        effectiveCategory == targetCategory
+                    }
                 }
             }
         }
@@ -201,7 +227,8 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF111116))
-            .padding(horizontal = 24.dp, vertical = 48.dp)
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 36.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -219,9 +246,54 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
                 fontSize = 14.sp
             )
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
-            if (selectedCategory == null) {
+            if (isSearching) {
+                Text(
+                    text = "Pencarian",
+                    color = Color(0xFF9EA3AE),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+
+                if (filteredApps.isEmpty()) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Aplikasi tidak ditemukan",
+                            color = Color(0xFF6E737D),
+                            fontSize = 15.sp
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        items(filteredApps, key = { it.packageName }) { app ->
+                            Text(
+                                text = app.label,
+                                color = Color(0xFFD8DCE3),
+                                fontSize = 17.sp,
+                                modifier = Modifier
+                                    .padding(vertical = 10.dp)
+                                    .combinedClickable(
+                                        onClick = {
+                                            keyboardController?.hide()
+                                            launchApp(context, app.packageName)
+                                        },
+                                        onLongClick = { appBeingEdited = app }
+                                    )
+                            )
+                        }
+                    }
+                }
+            } else if (selectedCategory == null) {
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.Center,
@@ -268,6 +340,70 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Bilah pencarian minimalis di bagian bawah
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = "Cari aplikasi...",
+                                color = Color(0xFF6E737D),
+                                fontSize = 15.sp
+                            )
+                        }
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = Color.White,
+                                fontSize = 15.sp
+                            ),
+                            cursorBrush = SolidColor(Color(0xFF8AB4F8)),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    if (filteredApps.size == 1) {
+                                        keyboardController?.hide()
+                                        launchApp(context, filteredApps.first().packageName)
+                                    } else {
+                                        keyboardController?.hide()
+                                    }
+                                }
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    if (searchQuery.isNotEmpty()) {
+                        Text(
+                            text = "Hapus",
+                            color = Color(0xFF8AB4F8),
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .clickable { searchQuery = "" }
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = if (isSearching) Color(0xFF8AB4F8) else Color(0xFF282A33)
+                )
             }
         }
     }
