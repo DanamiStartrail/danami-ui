@@ -33,10 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danami.ui.data.AppRepository
 import com.danami.ui.data.PreferencesRepository
+import com.danami.ui.model.ALL_APPS_CATEGORY
 import com.danami.ui.model.AppItem
-import com.danami.ui.model.HOME_CATEGORIES
 import com.danami.ui.model.ThemePrefs
 import com.danami.ui.ui.components.CategoryEditDialog
+import com.danami.ui.ui.components.CategoryManagerDialog
 import com.danami.ui.ui.components.ClockHeader
 import com.danami.ui.ui.components.CommandMenuDialog
 import com.danami.ui.ui.components.SearchBarSection
@@ -59,15 +60,22 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
     val allApps = remember { AppRepository.loadInstalledApps(context) }
 
     var themePrefs by remember { mutableStateOf(PreferencesRepository.loadThemePrefs(context)) }
+    var categories by remember { mutableStateOf(PreferencesRepository.loadCategories(context)) }
+    var customAssignments by remember {
+        mutableStateOf(PreferencesRepository.loadCustomAssignments(context, categories))
+    }
+
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
-    var customAssignments by remember { mutableStateOf(PreferencesRepository.loadCustomAssignments(context)) }
     var appBeingEdited by remember { mutableStateOf<AppItem?>(null) }
     var isCommandMenuOpen by remember { mutableStateOf(false) }
     var isThemeDialogOpen by remember { mutableStateOf(false) }
+    var isCategoryManagerOpen by remember { mutableStateOf(false) }
 
+    val homeCategories = remember(categories) { categories + ALL_APPS_CATEGORY }
     val isSearchActive = searchMode || searchQuery.isNotBlank()
+    val hasOpenDialog = isThemeDialogOpen || isCommandMenuOpen || isCategoryManagerOpen
     val categorySpacing = if (themePrefs.spaciousList) 16.dp else 11.dp
     val appItemSpacing = if (themePrefs.spaciousList) 14.dp else 9.dp
     val accentColor = themePrefs.accent.color
@@ -85,19 +93,20 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         keyboardController?.hide()
     }
 
-    BackHandler(enabled = !isSearchActive && (isThemeDialogOpen || isCommandMenuOpen)) {
-        if (isThemeDialogOpen) isThemeDialogOpen = false else isCommandMenuOpen = false
+    BackHandler(enabled = !isSearchActive && hasOpenDialog) {
+        when {
+            isThemeDialogOpen -> isThemeDialogOpen = false
+            isCategoryManagerOpen -> isCategoryManagerOpen = false
+            isCommandMenuOpen -> isCommandMenuOpen = false
+        }
     }
 
-    BackHandler(
-        enabled = !isSearchActive && !isThemeDialogOpen && !isCommandMenuOpen && selectedCategory != null
-    ) {
+    BackHandler(enabled = !isSearchActive && !hasOpenDialog && selectedCategory != null) {
         selectedCategory = null
     }
 
     BackHandler(
-        enabled = !isSearchActive && !isThemeDialogOpen && !isCommandMenuOpen &&
-                selectedCategory == null && isHomeLauncher
+        enabled = !isSearchActive && !hasOpenDialog && selectedCategory == null && isHomeLauncher
     ) {
         // Sengaja dikosongkan agar tidak memicu animasi berulang di Home
     }
@@ -112,7 +121,7 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         } else {
             when (selectedCategory) {
                 null -> emptyList()
-                "Semua Aplikasi" -> allApps
+                ALL_APPS_CATEGORY -> allApps
                 else -> {
                     val targetCategory = selectedCategory
                     allApps.filter { app ->
@@ -129,6 +138,38 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         val updated = transform(themePrefs)
         themePrefs = updated
         PreferencesRepository.saveThemePrefs(context, updated)
+    }
+
+    fun addCategory(name: String) {
+        val updatedCategories = categories + name
+        categories = updatedCategories
+        PreferencesRepository.saveCategories(context, updatedCategories)
+    }
+
+    fun renameCategory(oldName: String, newName: String) {
+        val updatedCategories = categories.map { if (it == oldName) newName else it }
+        val updatedAssignments = customAssignments.mapValues { (_, assigned) ->
+            if (assigned == oldName) newName else assigned
+        }
+        categories = updatedCategories
+        customAssignments = updatedAssignments
+        PreferencesRepository.saveCategories(context, updatedCategories)
+        PreferencesRepository.saveCustomAssignments(context, updatedAssignments)
+        if (selectedCategory == oldName) {
+            selectedCategory = newName
+        }
+    }
+
+    fun deleteCategory(targetName: String) {
+        val updatedCategories = categories.filterNot { it == targetName }
+        val updatedAssignments = customAssignments.filterValues { it != targetName }
+        categories = updatedCategories
+        customAssignments = updatedAssignments
+        PreferencesRepository.saveCategories(context, updatedCategories)
+        PreferencesRepository.saveCustomAssignments(context, updatedAssignments)
+        if (selectedCategory == targetName) {
+            selectedCategory = null
+        }
     }
 
     DanamiTheme(accent = themePrefs.accent) {
@@ -198,7 +239,7 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        HOME_CATEGORIES.forEach { category ->
+                        homeCategories.forEach { category ->
                             Text(
                                 text = category,
                                 color = TextCategory,
@@ -275,6 +316,7 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         CommandMenuDialog(
             accentColor = accentColor,
             onOpenThemeSettings = { isThemeDialogOpen = true },
+            onOpenCategoryManager = { isCategoryManagerOpen = true },
             onOpenSearch = { searchMode = true },
             onOpenSystemSettings = { AppRepository.openSystemSettings(context) },
             onDismiss = { isCommandMenuOpen = false }
@@ -290,9 +332,21 @@ fun LauncherHomeScreen(isHomeLauncher: Boolean = true) {
         )
     }
 
+    if (isCategoryManagerOpen) {
+        CategoryManagerDialog(
+            categories = categories,
+            accentColor = accentColor,
+            onAddCategory = ::addCategory,
+            onRenameCategory = ::renameCategory,
+            onDeleteCategory = ::deleteCategory,
+            onDismiss = { isCategoryManagerOpen = false }
+        )
+    }
+
     appBeingEdited?.let { targetApp ->
         CategoryEditDialog(
             targetApp = targetApp,
+            categories = categories,
             currentAssignedCategory = customAssignments[targetApp.packageName],
             accentColor = accentColor,
             onSelectCategory = { cat ->

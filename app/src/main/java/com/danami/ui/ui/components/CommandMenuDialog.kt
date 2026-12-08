@@ -17,12 +17,12 @@ import com.danami.ui.ui.theme.SurfaceDialogDark
 import com.danami.ui.ui.theme.TextCategory
 import com.danami.ui.ui.theme.TextMuted
 import com.danami.ui.ui.theme.TextPrimary
-import com.danami.ui.ui.theme.TextSubtle
 
 @Composable
 fun CommandMenuDialog(
     accentColor: Color,
     onOpenThemeSettings: () -> Unit,
+    onOpenCategoryManager: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     onDismiss: () -> Unit
@@ -55,6 +55,18 @@ fun CommandMenuDialog(
                         }
                 )
                 Text(
+                    text = "Kelola Kategori",
+                    color = TextCategory,
+                    fontSize = 16.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp)
+                        .clickable {
+                            onDismiss()
+                            onOpenCategoryManager()
+                        }
+                )
+                Text(
                     text = "Cari Aplikasi",
                     color = TextCategory,
                     fontSize = 16.sp,
@@ -77,14 +89,6 @@ fun CommandMenuDialog(
                             onDismiss()
                             onOpenSystemSettings()
                         }
-                )
-                Text(
-                    text = "Kelola Kategori (Tahap B)",
-                    color = TextSubtle,
-                    fontSize = 14.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp, bottom = 4.dp)
                 )
             }
         },

@@ -14,17 +14,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danami.ui.model.AppItem
-import com.danami.ui.model.CUSTOMIZABLE_CATEGORIES
 import com.danami.ui.ui.theme.DestructiveRed
 import com.danami.ui.ui.theme.SurfaceDialogDark
 import com.danami.ui.ui.theme.TextAppItem
 import com.danami.ui.ui.theme.TextCategory
 import com.danami.ui.ui.theme.TextMuted
 import com.danami.ui.ui.theme.TextPrimary
+import com.danami.ui.ui.theme.TextSubtle
 
 @Composable
 fun CategoryEditDialog(
     targetApp: AppItem,
+    categories: List<String>,
     currentAssignedCategory: String?,
     accentColor: Color,
     onSelectCategory: (String) -> Unit,
@@ -51,17 +52,26 @@ fun CategoryEditDialog(
                     color = TextMuted,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                CUSTOMIZABLE_CATEGORIES.forEach { cat ->
-                    val isSelected = currentAssignedCategory == cat
+                if (categories.isEmpty()) {
                     Text(
-                        text = if (isSelected) "• $cat (aktif)" else cat,
-                        color = if (isSelected) accentColor else TextCategory,
-                        fontSize = 16.sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                            .clickable { onSelectCategory(cat) }
+                        text = "Belum ada kategori kustom. Tambah lewat Menu > Kelola Kategori.",
+                        fontSize = 13.sp,
+                        color = TextSubtle,
+                        modifier = Modifier.padding(vertical = 8.dp)
                     )
+                } else {
+                    categories.forEach { cat ->
+                        val isSelected = currentAssignedCategory == cat
+                        Text(
+                            text = if (isSelected) "• $cat (aktif)" else cat,
+                            color = if (isSelected) accentColor else TextCategory,
+                            fontSize = 16.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)
+                                .clickable { onSelectCategory(cat) }
+                        )
+                    }
                 }
                 if (currentAssignedCategory != null) {
                     Text(

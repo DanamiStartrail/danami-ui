@@ -2,14 +2,14 @@ package com.danami.ui.model
 
 import androidx.compose.ui.graphics.Color
 
-val CUSTOMIZABLE_CATEGORIES = listOf(
+val DEFAULT_SEED_CATEGORIES = listOf(
     "Komunikasi",
     "Kuliah & Tugas",
     "Utilitas",
     "Keuangan"
 )
 
-val HOME_CATEGORIES = CUSTOMIZABLE_CATEGORIES + "Semua Aplikasi"
+const val ALL_APPS_CATEGORY = "Semua Aplikasi"
 
 data class AppItem(
     val label: String,

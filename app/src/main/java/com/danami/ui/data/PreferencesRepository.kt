@@ -1,17 +1,50 @@
 package com.danami.ui.data
 
 import android.content.Context
+import com.danami.ui.model.ALL_APPS_CATEGORY
 import com.danami.ui.model.AccentOption
-import com.danami.ui.model.CUSTOMIZABLE_CATEGORIES
+import com.danami.ui.model.DEFAULT_SEED_CATEGORIES
 import com.danami.ui.model.ThemePrefs
 
 private const val PREFS_NAME = "danami_category_prefs"
 private const val KEY_CUSTOM_MAP = "custom_category_map"
+private const val KEY_CATEGORIES_LIST = "custom_categories_list"
+private const val KEY_CATEGORIES_INITIALIZED = "categories_initialized"
 private const val KEY_THEME_ACCENT = "theme_accent"
 private const val KEY_THEME_SPACIOUS = "theme_spacious"
 
 object PreferencesRepository {
-    fun loadCustomAssignments(context: Context): Map<String, String> {
+    fun loadCategories(context: Context): List<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val initialized = prefs.getBoolean(KEY_CATEGORIES_INITIALIZED, false)
+        if (!initialized) {
+            saveCategories(context, DEFAULT_SEED_CATEGORIES)
+            return DEFAULT_SEED_CATEGORIES
+        }
+
+        val raw = prefs.getString(KEY_CATEGORIES_LIST, "") ?: ""
+        if (raw.isBlank()) return emptyList()
+
+        return raw.split("|")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals(ALL_APPS_CATEGORY, ignoreCase = true) }
+            .distinct()
+    }
+
+    fun saveCategories(context: Context, categories: List<String>) {
+        val sanitized = categories
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals(ALL_APPS_CATEGORY, ignoreCase = true) }
+            .distinct()
+        val serialized = sanitized.joinToString("|")
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_CATEGORIES_INITIALIZED, true)
+            .putString(KEY_CATEGORIES_LIST, serialized)
+            .apply()
+    }
+
+    fun loadCustomAssignments(context: Context, validCategories: List<String>): Map<String, String> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_CUSTOM_MAP, "") ?: ""
         if (raw.isBlank()) return emptyMap()
@@ -19,7 +52,7 @@ object PreferencesRepository {
         return raw.split(";")
             .mapNotNull { entry ->
                 val parts = entry.split("=", limit = 2)
-                if (parts.size == 2 && parts[0].isNotBlank() && parts[1] in CUSTOMIZABLE_CATEGORIES) {
+                if (parts.size == 2 && parts[0].isNotBlank() && parts[1] in validCategories) {
                     parts[0] to parts[1]
                 } else {
                     null
